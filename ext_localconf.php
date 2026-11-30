@@ -15,10 +15,8 @@ ExtensionUtility::configurePlugin(
     [
         NivoController::class => 'list',
     ],
-    // non-cacheable actions
-    [
-        NivoController::class => 'list',
-    ]
+    // Cacheable: assets/config are registered via AssetCollector (stored with page cache)
+    []
 );
 
 ExtensionUtility::configurePlugin(
@@ -27,10 +25,7 @@ ExtensionUtility::configurePlugin(
     [
         OwlController::class => 'list',
     ],
-    // non-cacheable actions
-    [
-        OwlController::class => 'list',
-    ]
+    []
 );
 
 ExtensionUtility::configurePlugin(
@@ -39,10 +34,7 @@ ExtensionUtility::configurePlugin(
     [
         RoyalController::class => 'list',
     ],
-    // non-cacheable actions
-    [
-        RoyalController::class => 'list',
-    ]
+    []
 );
 
 ExtensionUtility::configurePlugin(
@@ -51,10 +43,7 @@ ExtensionUtility::configurePlugin(
     [
         SliderjsController::class => 'list',
     ],
-    // non-cacheable actions
-    [
-        SliderjsController::class => 'list',
-    ]
+    []
 );
 
 ExtensionUtility::configurePlugin(
@@ -63,10 +52,7 @@ ExtensionUtility::configurePlugin(
     [
         SlickController::class => 'list',
     ],
-    // non-cacheable actions
-    [
-        SlickController::class => 'list',
-    ]
+    []
 );
 
 // Hook for override news demand.

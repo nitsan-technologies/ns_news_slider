@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace NITSAN\NsNewsSlider\Controller;
 
-use TYPO3\CMS\Core\Core\Environment;
-use TYPO3\CMS\Core\Page\PageRenderer;
 use Psr\Http\Message\ResponseInterface;
-use TYPO3\CMS\Core\Utility\PathUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 
 /***************************************************************
@@ -68,15 +64,8 @@ class SliderjsController extends SliderBaseController
             'news' => $news,
             'settings' => $settings
         ]);
-        if (Environment::isComposerMode()) {
-            $assetPath = $this->getPath('/', 'ns_news_slider');
-            $extpath = GeneralUtility::getIndpEnv('TYPO3_SITE_URL') . $assetPath;
-        } else {
-            $extpath = '/' . PathUtility::stripPathSitePrefix(ExtensionManagementUtility::extPath('ns_news_slider')).'Resources/Public/';
-        }
         $pluginName = $this->request->getPluginName();
 
-        $pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
         // @extensionScannerIgnoreLine
         $getContentId = $this->request->getAttribute('currentContentObject')->data['uid'];
 
@@ -86,86 +75,171 @@ class SliderjsController extends SliderBaseController
         $constant = $typoScriptSetup['plugin.']['tx_nsnewsslider_sliderjs.']['settings.'];
 
         if ($constant['jQuery']) {
-            $pageRenderer->addJsFooterFile('EXT:ns_news_slider/Resources/Public/Js/jquery-3.6.0.min.js', 'text/javascript', false, false, '');
+            $this->addFooterJsFile(
+                'ns-news-slider-jquery',
+                $this->publicResource('Js/jquery-3.6.0.min.js')
+            );
         }
 
-        $ajax2 = 'EXT:ns_news_slider/Resources/Public/slider/Slides-SlidesJS/source/jquery.slides.min.js';
+        $this->addFooterJsFile(
+            'ns-news-slider-slidesjs',
+            $this->publicResource('slider/Slides-SlidesJS/source/jquery.slides.min.js')
+        );
 
-        $pageRenderer->addJsFooterFile($ajax2, 'text/javascript', false, false, '');
-
-        $slider_type = $this->settings['slider_type'];
+        $slider_type = (string)($this->settings['slider_type'] ?? 'fade');
         $this->view->assign('slider_type', $slider_type);
 
-        $basicOpt = "
-                start:'" . (isset($this->settings['start']) && $this->settings['start'] > 0 ? $this->settings['start'] : $constant['Constart']) . "',
+        $start = isset($this->settings['start']) && $this->settings['start'] > 0
+            ? $this->settings['start']
+            : $constant['Constart'];
+        $navigationActive = isset($this->settings['navigation']) && $this->settings['navigation'] != ''
+            ? $this->settings['navigation']
+            : (empty($constant['ConnavigationActive']) || $constant['ConnavigationActive'] == 'false' ? 'false' : 'true');
+        $navigationEffect = isset($this->settings['navigation_effect']) && $this->settings['navigation_effect'] != ''
+            ? $this->settings['navigation_effect']
+            : (($constant['Connavigation_effect'] ?? '') === '' ? '1' : $constant['Connavigation_effect']);
+        $paginationActive = isset($this->settings['pagination']) && $this->settings['pagination'] != ''
+            ? $this->settings['pagination']
+            : (empty($constant['ConpaginationActive']) || $constant['ConpaginationActive'] == 'false' ? 'false' : 'true');
+        $paginationEffect = isset($this->settings['pagination_effect']) && $this->settings['pagination_effect'] != ''
+            ? $this->settings['pagination_effect']
+            : (($constant['Conpagination_effect'] ?? '') === '' ? '1' : $constant['Conpagination_effect']);
+
+        $basicOpt = '
+                start: ' . $this->jsString((string)$start) . ',
                 navigation: {
-                    active: " . (isset($this->settings['navigation']) && $this->settings['navigation'] != '' ? $this->settings['navigation'] : (empty($constant['ConnavigationActive']) || $constant['ConnavigationActive'] == 'false' ? 'false' : 'true')) . ",
-                    effect: '" . (isset($this->settings['navigation_effect']) && $this->settings['navigation_effect'] != '' ? $this->settings['navigation_effect'] : (($constant['Connavigation_effect'] ?? '') === '' ? '1' : $constant['Connavigation_effect'])) . "',
+                    active: ' . $this->jsScalar($navigationActive) . ',
+                    effect: ' . $this->jsString($navigationEffect) . ',
                 },
                 pagination: {
-                  active: " . (isset($this->settings['pagination']) && $this->settings['pagination'] != '' ? $this->settings['pagination'] : (empty($constant['ConpaginationActive']) || $constant['ConpaginationActive'] == 'false' ? 'false' : 'true')) . ",
-                  effect: '" . (isset($this->settings['pagination_effect']) && $this->settings['pagination_effect'] != '' ? $this->settings['pagination_effect'] : (($constant['Conpagination_effect'] ?? '') === '' ? '1' : $constant['Conpagination_effect'])) . "',
+                  active: ' . $this->jsScalar($paginationActive) . ',
+                  effect: ' . $this->jsString($paginationEffect) . ',
                 },
-                ";
+                ';
 
-        $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/css/custom.css" />');
+        $this->addStyleSheet(
+            'ns-news-slider-slidesjs-custom',
+            $this->publicResource('slider/Slides-SlidesJS/css/custom.css')
+        );
 
         if ($slider_type == 'fade') {
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/standard/css/example.css" />');
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/standard/css/font-awesome.min.css" />');
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/standard/css/custom.css" />');
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-example',
+                $this->publicResource('slider/Slides-SlidesJS/types/standard/css/example.css')
+            );
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-fa',
+                $this->publicResource('slider/Slides-SlidesJS/types/standard/css/font-awesome.min.css')
+            );
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-type-custom',
+                $this->publicResource('slider/Slides-SlidesJS/types/standard/css/custom.css')
+            );
+
+            $fadeSpeed = isset($this->settings['effect_fade_speed']) && $this->settings['effect_fade_speed'] != ''
+                ? $this->settings['effect_fade_speed']
+                : (($constant['Coneffect_fade_speed'] ?? '') === '' ? 'false' : $constant['Coneffect_fade_speed']);
+            $crossFade = isset($this->settings['crossFade']) && $this->settings['crossFade'] != ''
+                ? $this->settings['crossFade']
+                : (empty($constant['Coneffect_cross_fade']) || $constant['Coneffect_cross_fade'] == 'false' ? 'false' : 'true');
 
             $type =
                 $basicOpt . '
                 effect: {
                   fade: {
-                    speed: ' . (isset($this->settings['effect_fade_speed']) && $this->settings['effect_fade_speed'] != '' ? $this->settings['effect_fade_speed'] : (($constant['Coneffect_fade_speed'] ?? '') === '' ? 'false' : $constant['Coneffect_fade_speed'])) . ',
-                    crossfade: ' . (isset($this->settings['crossFade']) && $this->settings['crossFade'] != '' ? $this->settings['crossFade'] : (empty($constant['Coneffect_cross_fade']) || $constant['Coneffect_cross_fade'] == 'false' ? 'false' : 'true')) . ',
+                    speed: ' . $this->jsScalar($fadeSpeed) . ',
+                    crossfade: ' . $this->jsScalar($crossFade) . ',
                   }
                 }';
         } elseif ($slider_type == 'slide') {
             // add css js in header
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/standard/css/example.css" />');
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/standard/css/font-awesome.min.css" />');
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/standard/css/custom.css" />');
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-example',
+                $this->publicResource('slider/Slides-SlidesJS/types/standard/css/example.css')
+            );
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-fa',
+                $this->publicResource('slider/Slides-SlidesJS/types/standard/css/font-awesome.min.css')
+            );
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-type-custom',
+                $this->publicResource('slider/Slides-SlidesJS/types/standard/css/custom.css')
+            );
 
             $type = $basicOpt;
         } elseif ($slider_type == 'playing') {
             // add css js in header
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/playing/css/example.css" />');
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/playing/css/font-awesome.min.css" />');
-            $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . 'slider/Slides-SlidesJS/types/playing/css/custom.css" />');
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-example',
+                $this->publicResource('slider/Slides-SlidesJS/types/playing/css/example.css')
+            );
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-fa',
+                $this->publicResource('slider/Slides-SlidesJS/types/playing/css/font-awesome.min.css')
+            );
+            $this->addStyleSheet(
+                'ns-news-slider-slidesjs-type-custom',
+                $this->publicResource('slider/Slides-SlidesJS/types/playing/css/custom.css')
+            );
+
+            $playActive = isset($this->settings['play_active']) && $this->settings['play_active'] != ''
+                ? $this->settings['play_active']
+                : (empty($constant['Conplay_active']) || $constant['Conplay_active'] == 'false' ? 'false' : 'true');
+            $playAuto = isset($this->settings['play_auto']) && $this->settings['play_auto'] != ''
+                ? $this->settings['play_auto']
+                : (empty($constant['Conplay_auto']) || $constant['Conplay_auto'] == 'false' ? 'false' : 'true');
+            $playInterval = isset($this->settings['play_interval']) && $this->settings['play_interval'] != ''
+                ? $this->settings['play_interval']
+                : (($constant['Conplay_interval'] ?? '') === '' ? '1' : $constant['Conplay_interval']);
+            $playSwap = isset($this->settings['play_swap']) && $this->settings['play_swap'] != ''
+                ? $this->settings['play_swap']
+                : (empty($constant['Conplay_swap']) || $constant['Conplay_swap'] == 'false' ? 'false' : 'true');
+            $playPauseOnHover = isset($this->settings['play_pauseOnHover']) && $this->settings['play_pauseOnHover'] != ''
+                ? $this->settings['play_pauseOnHover']
+                : (empty($constant['ConplayPauseOnHover']) || $constant['ConplayPauseOnHover'] == 'false' ? 'false' : 'true');
+            $playRestartDelay = isset($this->settings['play_restartDelay']) && $this->settings['play_restartDelay'] != ''
+                ? $this->settings['play_restartDelay']
+                : (($constant['ConrestartDelay'] ?? '') === '' ? '1' : $constant['ConrestartDelay']);
+            $playEffect = isset($this->settings['play_effect']) && $this->settings['play_effect'] != ''
+                ? $this->settings['play_effect']
+                : (($constant['Conplay_effect'] ?? '') === '' ? '1' : $constant['Conplay_effect']);
 
             $type =
                 $basicOpt . '
                     play: {
-                        active: ' . (isset($this->settings['play_active'])  && $this->settings['play_active'] != '' ? $this->settings['play_active'] : (empty($constant['Conplay_active']) || $constant['Conplay_active'] == 'false' ? 'false' : 'true')) . ',
-                        auto: ' . (isset($this->settings['play_auto']) && $this->settings['play_auto'] != '' ? $this->settings['play_auto'] : (empty($constant['Conplay_auto']) || $constant['Conplay_auto'] == 'false' ? 'false' : 'true')) . ',
-                        interval: ' . (isset($this->settings['play_interval']) && $this->settings['play_interval'] != '' ? $this->settings['play_interval'] : (($constant['Conplay_interval'] ?? '') === '' ? '1' : $constant['Conplay_interval'])) . ',
-                        swap: ' . (isset($this->settings['play_swap'])  && $this->settings['play_swap'] != '' ? $this->settings['play_swap'] : (empty($constant['Conplay_swap']) || $constant['Conplay_swap'] == 'false' ? 'false' : 'true')) . ',
-                        pauseOnHover: ' . (isset($this->settings['play_pauseOnHover']) && $this->settings['play_pauseOnHover'] != '' ? $this->settings['play_pauseOnHover'] : (empty($constant['ConplayPauseOnHover']) || $constant['ConplayPauseOnHover'] == 'false' ? 'false' : 'true')) . ',
-                        restartDelay:"' . (isset($this->settings['play_restartDelay']) && $this->settings['play_restartDelay'] != '' ? $this->settings['play_restartDelay'] : (($constant['ConrestartDelay'] ?? '') === '' ? '1' : $constant['ConrestartDelay'])) . '",
-                        effect: "' . (isset($this->settings['play_effect']) && $this->settings['play_effect'] != '' ? $this->settings['play_effect'] : (($constant['Conplay_effect'] ?? '') === '' ? '1' : $constant['Conplay_effect'])) . '",
+                        active: ' . $this->jsScalar($playActive) . ',
+                        auto: ' . $this->jsScalar($playAuto) . ',
+                        interval: ' . $this->jsScalar($playInterval) . ',
+                        swap: ' . $this->jsScalar($playSwap) . ',
+                        pauseOnHover: ' . $this->jsScalar($playPauseOnHover) . ',
+                        restartDelay: ' . $this->jsString((string)$playRestartDelay) . ',
+                        effect: ' . $this->jsString($playEffect) . ',
                     }
                 ';
         }
 
+        $slideWidth = isset($this->settings['slidewidth']) && $this->settings['slidewidth'] != ''
+            ? $this->settings['slidewidth']
+            : (($constant['Conslidewidth'] ?? '') === '' ? '1' : $constant['Conslidewidth']);
+        $slideHeight = isset($this->settings['slideheight']) && $this->settings['slideheight'] != ''
+            ? $this->settings['slideheight']
+            : (($constant['Conslideheight'] ?? '') === '' ? '1' : $constant['Conslideheight']);
+
         $this->extKey = $this->extKey ?? '';
-        $footerData= "
-                <script>
-                    if (typeof jQuery == 'undefined') {
-                        alert('Please include Jquery library first!');
+        $this->addFooterInlineJs(
+            'ns-news-slider-slidesjs-init-' . (int)$getContentId,
+            '
+                    if (typeof jQuery == \'undefined\') {
+                        alert(\'Please include Jquery library first!\');
                     }
                     (function($) {
-                      $('#slides-" . $getContentId . "').slidesjs({
-                          width: " . (isset($this->settings['slidewidth']) && $this->settings['slidewidth'] != '' ? $this->settings['slidewidth'] : (($constant['Conslidewidth'] ?? '') === '' ? '1' : $constant['Conslidewidth'])) . ',
-                          height: ' . (isset($this->settings['slideheight']) && $this->settings['slideheight'] != '' ? $this->settings['slideheight'] : (($constant['Conslideheight'] ?? '') === '' ? '1' : $constant['Conslideheight'])) . ',
+                      $(\'#slides-' . (int)$getContentId . '\').slidesjs({
+                          width: ' . $this->jsScalar($slideWidth) . ',
+                          height: ' . $this->jsScalar($slideHeight) . ',
                           ' . $type . '
                       });
-                    })(jQuery);
-                </script>';
-
-        $pageRenderer->addFooterData($footerData);
+                    })(jQuery);'
+        );
 
         //variable saved in flexform
         $this->view->assign('settings', $this->settings);

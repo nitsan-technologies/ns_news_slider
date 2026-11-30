@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace NITSAN\NsNewsSlider\Controller;
 
-use TYPO3\CMS\Core\Core\Environment;
-use TYPO3\CMS\Core\Page\PageRenderer;
 use Psr\Http\Message\ResponseInterface;
-use TYPO3\CMS\Core\Utility\PathUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 
 /***************************************************************
@@ -70,24 +66,18 @@ class SlickController extends SliderBaseController
             'settings' => $settings
         ]);
 
-        if (Environment::isComposerMode()) {
-            $assetPath = $this->getPath('/', 'ns_news_slider');
-            $extpath = GeneralUtility::getIndpEnv('TYPO3_SITE_URL') . $assetPath;
-            $cssPath = 'slider/Slick-Slider/css/';
-            $jsPath = 'slider/Slick-Slider/js/';
-            $ajax1 = $extpath . $jsPath . 'slick.js';
-        } else {
-            $extpath = '/' . PathUtility::stripPathSitePrefix(ExtensionManagementUtility::extPath('ns_news_slider'));
-            $cssPath = 'Resources/Public/slider/Slick-Slider/css/';
-            $jsPath = 'Resources/Public/slider/Slick-Slider/js/';
-            $ajax1 = 'EXT:ns_news_slider/' . $jsPath . 'slick.js';
-        }
-
-        $pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
-        $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . $cssPath . 'slick.css" />');
-        $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . $cssPath . 'slick-theme.css" />');
-        $pageRenderer->addHeaderData('<link rel="stylesheet" type="text/css" href="' . $extpath . $cssPath . 'slick-custom.css" />');
-
+        $this->addStyleSheet(
+            'ns-news-slider-slick',
+            $this->publicResource('slider/Slick-Slider/css/slick.css')
+        );
+        $this->addStyleSheet(
+            'ns-news-slider-slick-theme',
+            $this->publicResource('slider/Slick-Slider/css/slick-theme.css')
+        );
+        $this->addStyleSheet(
+            'ns-news-slider-slick-custom',
+            $this->publicResource('slider/Slick-Slider/css/slick-custom.css')
+        );
 
         $pluginName = $this->request->getPluginName();
         // @extensionScannerIgnoreLine
@@ -99,59 +89,175 @@ class SlickController extends SliderBaseController
         $constant = $typoScriptSetup['plugin.']['tx_nsnewsslider_slickslider.']['settings.'];
 
         if ($constant['jQuery']) {
-            $pageRenderer->addJsFooterFile('EXT:ns_news_slider/Resources/Public/Js/jquery-3.6.0.min.js', 'text/javascript', false, false, '');
+            $this->addFooterJsFile(
+                'ns-news-slider-jquery',
+                $this->publicResource('Js/jquery-3.6.0.min.js')
+            );
         }
 
-        $pageRenderer->addJsFooterFile($ajax1, 'text/javascript', false, false, '');
+        $this->addFooterJsFile(
+            'ns-news-slider-slick',
+            $this->publicResource('slider/Slick-Slider/js/slick.js')
+        );
+
+        $slideWidth = isset($this->settings['slicksldwidth']) && $this->settings['slicksldwidth'] != ''
+            ? $this->settings['slicksldwidth']
+            : (($constant['slideWidth'] ?? '') === '' ? 'false' : $constant['slideWidth']);
+        $dots = isset($this->settings['slickdots']) && $this->settings['slickdots'] != ''
+            ? $this->settings['slickdots']
+            : (empty($constant['dots']) || $constant['dots'] == 'false' ? 'false' : 'true');
+        $autoplay = !empty($this->settings['slickautoplay'])
+            ? $this->settings['slickautoplay']
+            : (empty($constant['autoplay']) || $constant['autoplay'] == 'false' ? 'false' : 'true');
+        $autoplaySpeed = !empty($this->settings['slickautoplaySpeed'])
+            ? $this->settings['slickautoplaySpeed']
+            : (($constant['autoplaySpeed'] ?? '') === '' ? '0' : $constant['autoplaySpeed']);
+        $speed = !empty($this->settings['slickspeed'])
+            ? $this->settings['slickspeed']
+            : (($constant['speed'] ?? '') === '' ? '0' : $constant['speed']);
+        $accessibility = !empty($this->settings['slickaccessibility'])
+            ? $this->settings['slickaccessibility']
+            : (empty($constant['accessibility']) || $constant['accessibility'] == 'false' ? 'false' : 'true');
+        $adaptiveHeight = !empty($this->settings['slickadaptiveHeight'])
+            ? $this->settings['slickadaptiveHeight']
+            : (empty($constant['adaptiveHeight']) || $constant['adaptiveHeight'] == 'false' ? 'false' : 'true');
+        $arrows = isset($this->settings['slickarrows']) && $this->settings['slickarrows'] != ''
+            ? $this->settings['slickarrows']
+            : (empty($constant['arrows']) || $constant['arrows'] == 'false' ? 'false' : 'true');
+        $centerPadding = isset($this->settings['slickcenterPadding']) && $this->settings['slickcenterPadding'] != ''
+            ? $this->settings['slickcenterPadding']
+            : (empty($constant['centerPadding']) || $constant['centerPadding'] == 'false' ? 'false' : 'true');
+        $cssEase = isset($this->settings['slickcssEase']) && $this->settings['slickcssEase'] != ''
+            ? $this->settings['slickcssEase']
+            : (($constant['cssEase'] ?? '') === '' ? 'false' : $constant['cssEase']);
+        $draggable = isset($this->settings['slickdraggable']) && $this->settings['slickdraggable'] != ''
+            ? $this->settings['slickdraggable']
+            : (empty($constant['draggable']) || $constant['draggable'] == 'false' ? 'false' : 'true');
+        $fade = isset($this->settings['slickfade']) && $this->settings['slickfade'] != ''
+            ? $this->settings['slickfade']
+            : (empty($constant['fade']) || $constant['fade'] == 'false' ? 'false' : 'true');
+        $focusOnSelect = isset($this->settings['slickfocusOnSelect']) && $this->settings['slickfocusOnSelect'] != ''
+            ? $this->settings['slickfocusOnSelect']
+            : (empty($constant['focusOnSelect']) || $constant['focusOnSelect'] == 'false' ? 'false' : 'true');
+        $initialSlide = isset($this->settings['slickinitialSlide']) && $this->settings['slickinitialSlide'] > 0
+            ? $this->settings['slickinitialSlide']
+            : (($constant['initialSlide'] ?? '') === '' ? 'false' : $constant['initialSlide']);
+        $mobileFirst = isset($this->settings['slickmobileFirst']) && $this->settings['slickmobileFirst'] != ''
+            ? $this->settings['slickmobileFirst']
+            : (($constant['mobileFirst'] ?? '') === '' ? 'false' : 'true');
+        $pauseOnFocus = isset($this->settings['slickpauseOnFocus']) && $this->settings['slickpauseOnFocus'] != ''
+            ? $this->settings['slickpauseOnFocus']
+            : (empty($constant['pauseOnFocus']) || $constant['pauseOnFocus'] == 'false' ? 'false' : 'true');
+        $pauseOnHover = isset($this->settings['slickpauseOnHover']) && $this->settings['slickpauseOnHover'] != ''
+            ? $this->settings['slickpauseOnHover']
+            : (empty($constant['pauseOnHover']) || $constant['pauseOnHover'] == 'false' ? 'false' : 'true');
+        $pauseOnDotsHover = isset($this->settings['slickpauseOnDotsHover']) && $this->settings['slickpauseOnDotsHover'] != ''
+            ? $this->settings['slickpauseOnDotsHover']
+            : (($constant['pauseOnDotsHover'] ?? '') === '' ? 'false' : 'true');
+        $swipe = isset($this->settings['slickswipe']) && $this->settings['slickswipe'] != ''
+            ? $this->settings['slickswipe']
+            : (empty($constant['swipe']) || $constant['swipe'] == 'false' ? 'false' : 'true');
+        $swipeToSlide = isset($this->settings['slickswipeToSlide']) && $this->settings['slickswipeToSlide'] != ''
+            ? $this->settings['slickswipeToSlide']
+            : (empty($constant['swipeToSlide']) || $constant['swipeToSlide'] == 'false' ? 'false' : 'true');
+        $touchMove = isset($this->settings['slicktouchMove']) && $this->settings['slicktouchMove'] != ''
+            ? $this->settings['slicktouchMove']
+            : (empty($constant['touchMove']) || $constant['touchMove'] == 'false' ? 'false' : 'true');
+        $touchThreshold = isset($this->settings['slicktouchThreshold']) && $this->settings['slicktouchThreshold'] != ''
+            ? $this->settings['slicktouchThreshold']
+            : (empty($constant['touchThreshold']) || $constant['touchThreshold'] == 'false' ? 'false' : 'true');
+        $useCSS = isset($this->settings['slickuseCSS']) && $this->settings['slickuseCSS'] != ''
+            ? $this->settings['slickuseCSS']
+            : (empty($constant['useCSS']) || $constant['useCSS'] == 'false' ? 'false' : 'true');
+        $useTransform = isset($this->settings['slickuseTransform']) && $this->settings['slickuseTransform'] != ''
+            ? $this->settings['slickuseTransform']
+            : (empty($constant['useTransform']) || $constant['useTransform'] == 'false' ? 'false' : 'true');
+        $variableWidth = isset($this->settings['slickvariableWidth']) && $this->settings['slickvariableWidth'] != ''
+            ? $this->settings['slickvariableWidth']
+            : (empty($constant['variableWidth']) || $constant['variableWidth'] == 'false' ? 'false' : 'true');
+        $rtl = isset($this->settings['slickrtl']) && $this->settings['slickrtl'] != ''
+            ? $this->settings['slickrtl']
+            : (empty($constant['rtl']) || $constant['rtl'] == 'false' ? 'false' : 'true');
+        $waitForAnimate = isset($this->settings['slickwaitForAnimate']) && $this->settings['slickwaitForAnimate'] != ''
+            ? $this->settings['slickwaitForAnimate']
+            : (empty($constant['waitForAnimate']) || $constant['waitForAnimate'] == 'false' ? 'false' : 'true');
+        $vertical = isset($this->settings['slickvertical']) && $this->settings['slickvertical'] != ''
+            ? $this->settings['slickvertical']
+            : (empty($constant['vertical']) || $constant['vertical'] == 'false' ? 'false' : 'true');
+        $verticalSwiping = isset($this->settings['slickverticalSwiping']) && $this->settings['slickverticalSwiping'] != ''
+            ? $this->settings['slickverticalSwiping']
+            : (empty($constant['verticalSwiping']) || $constant['verticalSwiping'] == 'false' ? 'false' : 'true');
+        $centerMode = isset($this->settings['slickdisplay']) && $this->settings['slickdisplay'] != ''
+            ? $this->settings['slickdisplay']
+            : (empty($constant['centerMode']) || $constant['centerMode'] == 'false' ? 'false' : 'true');
+        $lazyLoad = isset($this->settings['slicklazyLoad']) && $this->settings['slicklazyLoad'] != ''
+            ? $this->settings['slicklazyLoad']
+            : (($constant['lazyLoad'] ?? '') === '' ? 'false' : $constant['lazyLoad']);
+        $slidesToShow = isset($this->settings['slickslidesToShow']) && $this->settings['slickslidesToShow'] > 0
+            ? $this->settings['slickslidesToShow']
+            : (($constant['slidesToShow'] ?? '') === '' ? 'false' : $constant['slidesToShow']);
+        $slidesToScroll = isset($this->settings['slickslidesToScroll']) && $this->settings['slickslidesToScroll'] >= 1
+            ? $this->settings['slickslidesToScroll']
+            : (($constant['slidesToScroll'] ?? '') === '' ? 'false' : $constant['slidesToScroll']);
+        $infinite = isset($this->settings['slickinfinite']) && $this->settings['slickinfinite'] != ''
+            ? $this->settings['slickinfinite']
+            : (empty($constant['infinite']) || $constant['infinite'] == 'false' ? 'false' : 'true');
+
+        // centerPadding was historically unquoted; keep scalar encoding but allow CSS length strings
+        $centerPaddingJs = ($centerPadding === 'false' || $centerPadding === 'true'
+            || (is_string($centerPadding) && preg_match('/^-?\d+(\.\d+)?$/', $centerPadding) === 1))
+            ? $this->jsScalar($centerPadding)
+            : $this->jsString($centerPadding);
+
         $sliderOption = '
-                slideWidth: ' . (isset($this->settings['slicksldwidth']) && $this->settings['slicksldwidth'] != '' ? $this->settings['slicksldwidth'] : (($constant['slideWidth'] ?? '') === '' ? 'false' : $constant['slideWidth'])) . ',
-                dots: ' . (isset($this->settings['slickdots']) && $this->settings['slickdots'] != '' ? $this->settings['slickdots'] : (empty($constant['dots']) || $constant['dots'] == 'false' ? 'false' : 'true')) . ',
-                autoplay: ' . (!empty($this->settings['slickautoplay']) ? $this->settings['slickautoplay'] : (empty($constant['autoplay']) || $constant['autoplay'] == 'false' ? 'false' : 'true')) . ',
-                autoplaySpeed:' . (!empty($this->settings['slickautoplaySpeed']) ? $this->settings['slickautoplaySpeed'] : (($constant['autoplaySpeed'] ?? '') === '' ? '0' : $constant['autoplaySpeed'])) . ',
-                speed: ' . (!empty($this->settings['slickspeed']) ? $this->settings['slickspeed'] : (($constant['speed'] ?? '') === '' ? '0' : $constant['speed'])) . ',
-                accessibility: ' . (!empty($this->settings['slickaccessibility']) ? $this->settings['slickaccessibility'] : (empty($constant['accessibility']) || $constant['accessibility'] == 'false' ? 'false' : 'true')) . ',
-                adaptiveHeight: ' . (!empty($this->settings['slickadaptiveHeight']) ? $this->settings['slickadaptiveHeight'] : (empty($constant['adaptiveHeight']) || $constant['adaptiveHeight'] == 'false' ? 'false' : 'true')) .',
-                arrows: ' . (isset($this->settings['slickarrows']) && $this->settings['slickarrows'] != '' ? $this->settings['slickarrows'] : (empty($constant['arrows']) || $constant['arrows'] == 'false' ? 'false' : 'true')) . ',
-                centerPadding: ' . (isset($this->settings['slickcenterPadding']) && $this->settings['slickcenterPadding'] != '' ? $this->settings['slickcenterPadding'] : (empty($constant['centerPadding']) || $constant['centerPadding'] == 'false' ? 'false' : 'true')) . ',
-                cssEase: "' . (isset($this->settings['slickcssEase']) && $this->settings['slickcssEase'] != '' ? $this->settings['slickcssEase'] : (($constant['cssEase'] ?? '') === '' ? 'false' : $constant['cssEase'])) . '",
-                draggable: ' . (isset($this->settings['slickdraggable']) && $this->settings['slickdraggable'] != '' ? $this->settings['slickdraggable'] : (empty($constant['draggable']) || $constant['draggable'] == 'false' ? 'false' : 'true')) . ',
-                fade: ' . (isset($this->settings['slickfade']) && $this->settings['slickfade'] != '' ? $this->settings['slickfade'] : (empty($constant['fade']) || $constant['fade'] == 'false' ? 'false' : 'true')) . ',
-                focusOnSelect: ' . (isset($this->settings['slickfocusOnSelect']) && $this->settings['slickfocusOnSelect'] != '' ? $this->settings['slickfocusOnSelect'] : (empty($constant['focusOnSelect']) || $constant['focusOnSelect'] == 'false' ? 'false' : 'true')) . ',
-                initialSlide: ' . (isset($this->settings['slickinitialSlide']) && $this->settings['slickinitialSlide'] > 0 ? $this->settings['slickinitialSlide'] : (($constant['initialSlide'] ?? '') === '' ? 'false' : $constant['initialSlide'])) . ',
-                mobileFirst: ' . (isset($this->settings['slickmobileFirst']) && $this->settings['slickmobileFirst'] != '' ? $this->settings['slickmobileFirst'] : (($constant['mobileFirst'] ?? '') === '' ? 'false' : 'true')) . ',
-                pauseOnFocus: ' . (isset($this->settings['slickpauseOnFocus']) && $this->settings['slickpauseOnFocus'] != '' ? $this->settings['slickpauseOnFocus'] : (empty($constant['pauseOnFocus']) || $constant['pauseOnFocus'] == 'false' ? 'false' : 'true')) . ',
-                pauseOnHover: ' . (isset($this->settings['slickpauseOnHover']) && $this->settings['slickpauseOnHover'] != '' ? $this->settings['slickpauseOnHover'] : (empty($constant['pauseOnHover']) || $constant['pauseOnHover'] == 'false' ? 'false' : 'true')) . ',
-                pauseOnDotsHover: ' . (isset($this->settings['slickpauseOnDotsHover']) && $this->settings['slickpauseOnDotsHover'] != '' ? $this->settings['slickpauseOnDotsHover'] : (($constant['pauseOnDotsHover'] ?? '') === '' ? 'false' : 'true')) . ',
-                swipe: ' . (isset($this->settings['slickswipe']) && $this->settings['slickswipe'] != '' ? $this->settings['slickswipe'] : (empty($constant['swipe']) || $constant['swipe'] == 'false' ? 'false' : 'true')) . ',
-                swipeToSlide: ' . (isset($this->settings['slickswipeToSlide']) && $this->settings['slickswipeToSlide'] != '' ? $this->settings['slickswipeToSlide'] : (empty($constant['swipeToSlide']) || $constant['swipeToSlide'] == 'false' ? 'false' : 'true')) . ',
-                touchMove: ' . (isset($this->settings['slicktouchMove']) && $this->settings['slicktouchMove'] != '' ? $this->settings['slicktouchMove'] : (empty($constant['touchMove']) || $constant['touchMove'] == 'false' ? 'false' : 'true')) . ',
-                touchThreshold: ' . (isset($this->settings['slicktouchThreshold']) && $this->settings['slicktouchThreshold'] != '' ? $this->settings['slicktouchThreshold'] : (empty($constant['touchThreshold']) || $constant['touchThreshold'] == 'false' ? 'false' : 'true')) . ',
-                useCSS: ' . (isset($this->settings['slickuseCSS']) && $this->settings['slickuseCSS'] != '' ? $this->settings['slickuseCSS'] : (empty($constant['useCSS']) || $constant['useCSS'] == 'false' ? 'false' : 'true')) . ',
-                useTransform: ' . (isset($this->settings['slickuseTransform']) && $this->settings['slickuseTransform'] != '' ? $this->settings['slickuseTransform'] : (empty($constant['useTransform']) || $constant['useTransform'] == 'false' ? 'false' : 'true')) . ',
-                variableWidth: ' . (isset($this->settings['slickvariableWidth']) && $this->settings['slickvariableWidth'] != '' ? $this->settings['slickvariableWidth'] : (empty($constant['variableWidth']) || $constant['variableWidth'] == 'false' ? 'false' : 'true')) . ',
-                rtl: ' . (isset($this->settings['slickrtl']) && $this->settings['slickrtl'] != '' ? $this->settings['slickrtl'] : (empty($constant['rtl']) || $constant['rtl'] == 'false' ? 'false' : 'true')) . ',
-                waitForAnimate: ' . (isset($this->settings['slickwaitForAnimate']) && $this->settings['slickwaitForAnimate'] != '' ? $this->settings['slickwaitForAnimate'] : (empty($constant['waitForAnimate']) || $constant['waitForAnimate'] == 'false' ? 'false' : 'true')) . ',
-                vertical: ' . (isset($this->settings['slickvertical']) && $this->settings['slickvertical'] != '' ? $this->settings['slickvertical'] : (empty($constant['vertical']) || $constant['vertical'] == 'false' ? 'false' : 'true')) . ',
-                verticalSwiping: ' . (isset($this->settings['slickverticalSwiping']) && $this->settings['slickverticalSwiping'] != '' ? $this->settings['slickverticalSwiping'] : (empty($constant['verticalSwiping']) || $constant['verticalSwiping'] == 'false' ? 'false' : 'true')) . ',
-                centerMode:' . (isset($this->settings['slickdisplay']) && $this->settings['slickdisplay'] != '' ? $this->settings['slickdisplay'] : (empty($constant['centerMode']) || $constant['centerMode'] == 'false' ? 'false' : 'true')) . ",
-                lazyLoad:'" . (isset($this->settings['slicklazyLoad']) && $this->settings['slicklazyLoad'] != '' ? $this->settings['slicklazyLoad'] : (($constant['lazyLoad'] ?? '') === '' ? 'false' : $constant['lazyLoad'])) . "',
-                slidesToShow:" . (isset($this->settings['slickslidesToShow']) && $this->settings['slickslidesToShow'] > 0 ? $this->settings['slickslidesToShow'] : (($constant['slidesToShow'] ?? '') === '' ? 'false' : $constant['slidesToShow'])) . ',
-                slidesToScroll: ' . (isset($this->settings['slickslidesToScroll']) && $this->settings['slickslidesToScroll'] >= 1 ? $this->settings['slickslidesToScroll'] : (($constant['slidesToScroll'] ?? '') === '' ? 'false' : $constant['slidesToScroll'])) . ',
-                infinite: ' . (isset($this->settings['slickinfinite']) && $this->settings['slickinfinite'] != '' ? $this->settings['slickinfinite'] : (empty($constant['infinite']) || $constant['infinite'] == 'false' ? 'false' : 'true')) . '
+                slideWidth: ' . $this->jsScalar($slideWidth) . ',
+                dots: ' . $this->jsScalar($dots) . ',
+                autoplay: ' . $this->jsScalar($autoplay) . ',
+                autoplaySpeed: ' . $this->jsScalar($autoplaySpeed) . ',
+                speed: ' . $this->jsScalar($speed) . ',
+                accessibility: ' . $this->jsScalar($accessibility) . ',
+                adaptiveHeight: ' . $this->jsScalar($adaptiveHeight) . ',
+                arrows: ' . $this->jsScalar($arrows) . ',
+                centerPadding: ' . $centerPaddingJs . ',
+                cssEase: ' . $this->jsString($cssEase) . ',
+                draggable: ' . $this->jsScalar($draggable) . ',
+                fade: ' . $this->jsScalar($fade) . ',
+                focusOnSelect: ' . $this->jsScalar($focusOnSelect) . ',
+                initialSlide: ' . $this->jsScalar($initialSlide) . ',
+                mobileFirst: ' . $this->jsScalar($mobileFirst) . ',
+                pauseOnFocus: ' . $this->jsScalar($pauseOnFocus) . ',
+                pauseOnHover: ' . $this->jsScalar($pauseOnHover) . ',
+                pauseOnDotsHover: ' . $this->jsScalar($pauseOnDotsHover) . ',
+                swipe: ' . $this->jsScalar($swipe) . ',
+                swipeToSlide: ' . $this->jsScalar($swipeToSlide) . ',
+                touchMove: ' . $this->jsScalar($touchMove) . ',
+                touchThreshold: ' . $this->jsScalar($touchThreshold) . ',
+                useCSS: ' . $this->jsScalar($useCSS) . ',
+                useTransform: ' . $this->jsScalar($useTransform) . ',
+                variableWidth: ' . $this->jsScalar($variableWidth) . ',
+                rtl: ' . $this->jsScalar($rtl) . ',
+                waitForAnimate: ' . $this->jsScalar($waitForAnimate) . ',
+                vertical: ' . $this->jsScalar($vertical) . ',
+                verticalSwiping: ' . $this->jsScalar($verticalSwiping) . ',
+                centerMode: ' . $this->jsScalar($centerMode) . ',
+                lazyLoad: ' . $this->jsString($lazyLoad) . ',
+                slidesToShow: ' . $this->jsScalar($slidesToShow) . ',
+                slidesToScroll: ' . $this->jsScalar($slidesToScroll) . ',
+                infinite: ' . $this->jsScalar($infinite) . '
             ';
 
-        $footerData= "<script>
-                if (typeof jQuery == 'undefined') {
-                    alert('Please include Jquery library first!');
+        $this->addFooterInlineJs(
+            'ns-news-slider-slick-init-' . (int)$getContentId,
+            '
+                if (typeof jQuery == \'undefined\') {
+                    alert(\'Please include Jquery library first!\');
                 }
                 (function($) {
-                      $('.vertical-center-4-" . $getContentId . "').slick({
-                        " . $sliderOption . ',
+                      $(\'.vertical-center-4-' . (int)$getContentId . '\').slick({
+                        ' . $sliderOption . '
                       });
-                })(jQuery);
-             </script>';
-
-        $pageRenderer->addFooterData($footerData);
+                })(jQuery);'
+        );
 
         //variable saved in flexform
         $this->view->assign('settings', $this->settings);
